@@ -1,0 +1,24 @@
+name: Supabase 깨우기
+
+# Supabase 무료 플랜은 7일 동안 활동이 없으면 프로젝트를 일시정지한다 (2026-12-01 실제로 멈춰 앱이 안 열림).
+# 3일마다 운영 /api/health 를 불러 DB 까지 한 번 질의하게 한다 (route.ts 의 rest 호출).
+# 주의: GitHub 은 저장소에 60일 동안 커밋이 없으면 예약 워크플로를 끈다 — 그때는 Actions 탭에서 다시 켠다.
+on:
+  schedule:
+    - cron: "17 0 */3 * *" # 3일마다 09:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: 운영 health 호출
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: /api/health
+        run: |
+          body=$(curl -sS --retry 3 --retry-delay 20 --max-time 30 https://salestology.vercel.app/api/health)
+          echo "$body"
+          echo "$body" | grep -q '"db":"reached"'
